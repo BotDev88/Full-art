@@ -1,0 +1,442 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Full Art</title>
+<meta name="description" content="Browse Pokémon card artwork by rarity, Pokémon, set and artist.">
+<meta name="theme-color" content="#e6eaf3" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#151a33" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Full Art">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://api.tcgdex.net" crossorigin>
+<link rel="preconnect" href="https://assets.tcgdex.net">
+<style>
+@font-face{font-family:Cabin;src:url(cabin.woff2) format("woff2");font-weight:400 700;font-display:swap}
+:root{color-scheme:light dark;
+  --page:#e6eaf3;--pocket:#d3d9e8;--sheet:#f6f8fc;--ink:#1a2145;--soft:#56608a;--edge:#f2c230;--on-edge:#1a2145;--line:#c5cde0;--bar:62px}
+@media(prefers-color-scheme:dark){:root{
+  --page:#151a33;--pocket:#222a4d;--sheet:#1d2443;--ink:#eef1fb;--soft:#a5aed3;--line:#323b66}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{background:var(--page)}
+body{margin:0;background:var(--page);color:var(--ink);font:400 16px/1.45 Cabin,"Gill Sans",sans-serif;
+  padding-bottom:calc(var(--bar) + env(safe-area-inset-bottom) + 16px);overflow-x:hidden}
+body.locked{overflow:hidden}
+button,input,select{font:inherit;color:inherit}
+button{background:none;border:0;padding:0;cursor:pointer;text-align:inherit}
+a{color:inherit}
+:focus-visible{outline:3px solid var(--edge);outline-offset:2px}
+[hidden]{display:none!important}
+svg{display:block}
+
+.view{max-width:1100px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 18px) 14px 0}
+.head{display:flex;align-items:center;gap:8px;min-height:44px;margin-bottom:12px}
+.head h1{flex:1;min-width:0;margin:0;font-size:30px;line-height:1.1;font-weight:700;letter-spacing:-.015em;overflow-wrap:anywhere}
+.round{width:44px;height:44px;flex:none;display:grid;place-items:center;border-radius:50%}
+.back{margin-left:-10px}
+.round[aria-pressed=true]{background:var(--edge);color:var(--on-edge)}
+.lang{height:44px;background:transparent;border:0;border-bottom:2px solid var(--line);border-radius:0;padding:0 2px;max-width:112px}
+.lang option{color:#1a2145;background:#fff}
+.field{width:100%;height:48px;padding:0 16px;border:2px solid var(--line);border-radius:8px;background:var(--sheet);margin-bottom:12px;appearance:none}
+.field::placeholder{color:var(--soft);opacity:1}
+.field:focus{outline:0;border-color:var(--edge)}
+.chips{display:flex;gap:18px;overflow-x:auto;margin:0 -14px 14px;padding:0 14px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chips button{flex:none;height:44px;color:var(--soft);border-bottom:3px solid transparent}
+.chips button[aria-pressed=true]{color:var(--ink);font-weight:700;border-color:var(--edge)}
+.note{color:var(--soft);margin:0 0 12px}
+.cta{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:8px;background:var(--edge);color:var(--on-edge);font-weight:700}
+.empty{padding:36px 0;max-width:36ch}
+.empty b{display:block;font-size:20px;margin-bottom:4px}
+.empty .cta{margin-top:14px}
+
+/* binder pockets */
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+@media(min-width:620px){.grid{grid-template-columns:repeat(auto-fill,minmax(170px,1fr))}}
+.card{display:block;position:relative;width:100%;aspect-ratio:600/825;border-radius:4.6%/3.4%;overflow:hidden;background:var(--pocket)}
+.card img{width:100%;height:100%;object-fit:cover;display:block}
+.card span{position:absolute;inset:0;display:grid;place-content:center;padding:10px;text-align:center;color:var(--soft);font-size:14px}
+.card img:not(.bad)+span{z-index:-1}
+.card .bad{display:none}
+.card{isolation:isolate}
+.feature .card:nth-child(7n+1){grid-column:span 2;grid-row:span 2}
+.art .card{aspect-ratio:1.57;border-radius:3px}
+.art .card img{position:absolute;width:122%;height:auto;left:-11%;top:0;transform:translateY(-11%);max-width:none}
+.sentinel{height:1px}
+
+.dex{display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:6px}
+.dex a{display:block;text-decoration:none;text-align:center;padding:4px 2px 10px;font-size:14px;line-height:1.2;content-visibility:auto;contain-intrinsic-size:100px 124px}
+.dex img{width:88px;height:88px;image-rendering:pixelated;display:block;margin:0 auto}
+.dex small{color:var(--soft);font-size:13px;display:block}
+.mon{display:grid;grid-template-columns:minmax(0,1fr);justify-items:center;margin-bottom:18px}
+.mon img{width:min(74vw,340px);aspect-ratio:1;object-fit:contain}
+.mon p{margin:6px 0 10px;max-width:46ch;text-align:center}
+.seg{display:flex;gap:18px}
+.seg button{height:44px;color:var(--soft);border-bottom:3px solid transparent}
+.seg button[aria-pressed=true]{color:var(--ink);font-weight:700;border-color:var(--edge)}
+
+.serie{margin:22px 0 8px;font-size:20px;font-weight:700}
+.sets{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.sets a{display:flex;flex-direction:column;justify-content:flex-end;min-height:118px;padding:12px;border-radius:6px;background:var(--sheet);text-decoration:none;line-height:1.25}
+.sets img{height:46px;max-width:100%;object-fit:contain;object-position:left center;margin-bottom:auto}
+.sets b{margin-top:10px}
+.sets small{color:var(--soft);font-size:14px}
+.names{list-style:none;margin:0;padding:0}
+.names a{display:flex;align-items:center;min-height:50px;border-bottom:1px solid var(--line);text-decoration:none;font-size:18px}
+
+nav{position:fixed;z-index:5;left:0;right:0;bottom:0;display:flex;justify-content:center;background:var(--sheet);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+nav a{flex:1;max-width:130px;height:var(--bar);display:grid;place-content:center;justify-items:center;gap:3px;text-decoration:none;font-size:13px;color:var(--soft)}
+nav a[aria-current]{color:var(--ink);font-weight:700;box-shadow:inset 0 3px var(--edge)}
+
+/* viewer: the room takes the colour of the card's type */
+#viewer{--room:#4d5a8c;position:fixed;inset:0;z-index:10;display:flex;flex-direction:column;color:#fff;background:var(--room);transition:background-color .35s;
+  padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+#viewer .top{display:flex;justify-content:space-between;padding:6px 8px;position:relative;z-index:2}
+#viewer .top div{display:flex}
+.stage{flex:1;min-height:0;position:relative;touch-action:none;display:grid;place-items:center;perspective:1000px;user-select:none;-webkit-user-select:none}
+.hold{position:relative;height:min(100%,calc((100vw - 36px)*1.375));aspect-ratio:600/825;border-radius:4.6%/3.4%;overflow:hidden;background:rgba(0,0,0,.2);box-shadow:0 18px 44px rgba(0,0,0,.38);will-change:transform}
+.hold.ease{transition:transform .28s cubic-bezier(.2,.8,.3,1)}
+.hold img{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.foil{position:absolute;inset:0;pointer-events:none;opacity:0;mix-blend-mode:color-dodge;transition:opacity .25s;
+  background:linear-gradient(115deg,transparent 20%,#ff8a8a 34%,#ffe98a 42%,#9dffb0 50%,#8ad0ff 58%,#d79bff 66%,transparent 80%);background-size:260% 260%;background-position:var(--fx,50%) var(--fy,50%)}
+.info{padding:12px 18px 10px;position:relative;z-index:2;max-width:620px;width:100%;margin:0 auto}
+.info h2{margin:0;font-size:24px;line-height:1.15;font-weight:700}
+.info p{margin:3px 0 0;text-wrap:pretty}
+.acts{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.acts>*{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:0 15px;border-radius:8px;background:rgba(0,0,0,.24);text-decoration:none;color:#fff}
+.acts .save[aria-pressed=true]{background:#f2c230;color:#1a2145;font-weight:700}
+#viewer.zoomed .info,#viewer.zoomed .top{visibility:hidden}
+@media(min-width:800px) and (max-height:900px){.info{display:flex;justify-content:space-between;gap:24px;align-items:center}}
+
+#toast{position:fixed;z-index:20;left:50%;bottom:calc(var(--bar) + env(safe-area-inset-bottom) + 18px);transform:translateX(-50%);background:#1a2145;color:#fff;padding:12px 18px;border-radius:8px;width:max-content;max-width:88vw}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<main id="app"></main>
+<nav aria-label="Main"></nav>
+<div id="viewer" role="dialog" aria-modal="true" aria-label="Card" hidden></div>
+<div id="toast" role="status" hidden></div>
+
+<script>
+'use strict';
+const TCG='https://api.tcgdex.net/v2', POKE='https://pokeapi.co/api/v2',
+      SPRITES='https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon';
+const LANGS={en:'English',ja:'日本語',fr:'Français',de:'Deutsch',es:'Español',it:'Italiano','pt-br':'Português'};
+const KINDS=[
+  ['Illustration rare','Illustration rare'],
+  ['Special illustration','Special illustration rare'],
+  ['Full art trainers','Full Art Trainer'],
+  ['Ultra rare','Ultra Rare'],
+  ['Secret','Secret Rare|Hyper rare'],
+  ['Shiny','Shiny rare|Shiny rare V|Shiny rare VMAX|Shiny Ultra Rare|Rare Shining'],
+  ['Radiant & Amazing','Radiant Rare|Amazing Rare'],
+  ['Vintage holo','Rare Holo'],
+  ['LV.X, Prime & LEGEND','Rare Holo LV.X|Rare PRIME|LEGEND'],
+];
+const ROOMS={Grass:'#3f7d4a',Fire:'#b04a2c',Water:'#2f72a8',Lightning:'#94700a',Psychic:'#7a4a94',Fighting:'#8d5330',
+  Darkness:'#2e3d4c',Metal:'#62717c',Fairy:'#ad4c7c',Dragon:'#7d6b1f',Colorless:'#6d6a72'};
+
+/* ---------- helpers ---------- */
+const $=s=>document.querySelector(s);
+function h(tag,props,...kids){
+  const e=document.createElement(tag);
+  for(const k in props||{}){const v=props[k];
+    if(v==null||v===false)continue;
+    if(k.startsWith('on'))e.addEventListener(k.slice(2),v);
+    else if(k==='html')e.innerHTML=v;           // only used with the fixed icons below
+    else if(k==='class')e.className=v;
+    else e.setAttribute(k,v===true?'':v)}
+  for(const c of kids.flat())if(c!=null&&c!==false)e.append(c);
+  return e}
+const svg=d=>`<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const I={
+  gallery:svg('<rect x="3" y="5" width="11" height="15" rx="1.5"/><path d="M17 6.5l3.5 1-3.3 12"/><path d="M3 15l3.500-3.500 3 3L11.500 12.500 14 15"/>'),
+  dex:svg('<circle cx="11" cy="11" r="6.500"/><path d="M16 16l4.500 4.500"/>'),
+  sets:svg('<path d="M4 8h16M4 8v11a1 1 0 001 1h14a1 1 0 001-1V8M6.500 8V5.500M17.500 8V5.500M6 4.500h12"/>'),
+  artists:svg('<path d="M19.500 4.500C14 7 10 11 8.500 14.500l1.500 1.500c3.500-1.500 7.500-5.500 9.500-11.500z"/><path d="M7.500 15.500c-2 0-2.500 2-4 4 3 .5 6-.5 6-2.500"/>'),
+  saved:svg('<path d="M6 3.500h12v17l-6-4.500-6 4.500z"/>'),
+  back:svg('<path d="M15 5l-7 7 7 7"/>'), close:svg('<path d="M6 6l12 12M18 6L6 18"/>'),
+  prev:svg('<path d="M15 5l-7 7 7 7"/>'), next:svg('<path d="M9 5l7 7-7 7"/>'),
+  crop:svg('<rect x="5" y="3" width="14" height="18" rx="1.500"/><rect x="7.500" y="6" width="9" height="6.500" fill="currentColor" stroke="none"/>'),
+  shuffle:svg('<path d="M3 7h3.500l9 10H20M3 17h3.500l2.500-2.800M12.800 9.800L15.500 7H20M17.500 4.500L20 7l-2.500 2.500M17.500 14.500L20 17l-2.500 2.500"/>'),
+  share:svg('<path d="M12 15V4M8 7.500L12 3.500l4 4M6 12v8h12v-8"/>')};
+const store={get(k,d){try{return JSON.parse(localStorage.getItem('fullart.'+k))??d}catch{return d}},
+  set(k,v){try{localStorage.setItem('fullart.'+k,JSON.stringify(v));return true}catch{return false}}};
+let lang=LANGS[store.get('lang')]?store.get('lang'):'en', artOnly=!!store.get('art',false), saved=store.get('saved',[]);
+const mem=new Map();
+function get(url){
+  if(!mem.has(url)){
+    const p=fetch(url).then(r=>{if(r.status===404)return null;if(!r.ok)throw Error('HTTP '+r.status);return r.json()});
+    mem.set(url,p);p.catch(()=>mem.delete(url))}
+  return mem.get(url)}
+const tcg=(path,params,l=lang)=>get(`${TCG}/${l}/${path}${params?'?'+new URLSearchParams(params):''}`);
+const enc=encodeURIComponent;
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const plain=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+let toastT;function toast(t){const e=$('#toast');e.textContent=t;e.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>e.hidden=true,2600)}
+function debounce(f,ms){let t;return(...a)=>{clearTimeout(t);t=setTimeout(()=>f(...a),ms)}}
+const artLang=c=>(c.image||'').split('/')[3]||lang;
+const cardHash=c=>`#/card/${artLang(c)}/${enc(c.id)}`;
+
+const ODD={'mr-mime':'Mr. Mime','mr-rime':'Mr. Rime','mime-jr':'Mime Jr.','nidoran-f':'Nidoran ♀','nidoran-m':'Nidoran ♂','farfetchd':"Farfetch'd",'sirfetchd':"Sirfetch'd",'ho-oh':'Ho-Oh','porygon-z':'Porygon-Z','type-null':'Type: Null','jangmo-o':'Jangmo-o','hakamo-o':'Hakamo-o','kommo-o':'Kommo-o','flabebe':'Flabébé','wo-chien':'Wo-Chien','chien-pao':'Chien-Pao','ting-lu':'Ting-Lu','chi-yu':'Chi-Yu'};
+const monName=s=>ODD[s]||s.split('-').map(w=>w[0].toUpperCase()+w.slice(1)).join(' ');
+const species=()=>get(`${POKE}/pokemon-species?limit=2000`).then(r=>r.results.map(x=>({id:+x.url.split('/').filter(Boolean).pop(),name:monName(x.name)})).sort((a,b)=>a.id-b.id));
+
+/* ---------- shared pieces ---------- */
+function head(title,{back,extra}={}){
+  return h('header',{class:'head'},
+    back&&h('button',{class:'round back','aria-label':'Back',html:I.back,onclick:()=>history.length>1?history.back():location.hash=back}),
+    h('h1',{},title),extra)}
+const artBtn=()=>h('button',{class:'round artbtn','aria-label':'Show just the artwork','aria-pressed':String(artOnly),html:I.crop,onclick(){
+  artOnly=!artOnly;store.set('art',artOnly);
+  views.forEach(v=>v.node.querySelectorAll('.grid').forEach(g=>g.repaint?.()));
+  document.querySelectorAll('.artbtn').forEach(b=>b.setAttribute('aria-pressed',artOnly));
+  toast(artOnly?'Showing just the artwork':'Showing whole cards')}});
+const langSel=()=>h('select',{class:'lang','aria-label':'Card language',onchange(e){lang=e.target.value;store.set('lang',lang);views.clear();render()}},
+  Object.entries(LANGS).map(([k,v])=>h('option',{value:k,selected:k===lang},v)));
+const loading=t=>h('p',{class:'note'},t||'Loading…');
+const empty=(t,d,btn)=>h('div',{class:'empty'},h('b',{},t),d,btn&&h('div',{},btn));
+const failed=retry=>empty(navigator.onLine?'The card database didn’t answer':'You’re offline',
+  navigator.onLine?'It may be busy. Wait a moment, then try again.':'Cards you’ve already opened may still load. Reconnect to browse the rest.',
+  h('button',{class:'cta',onclick:retry},'Try again'));
+function load(box,job,draw,msg){
+  box.replaceChildren(loading(msg));
+  const run=box.run={};
+  job().then(d=>{if(box.run===run)box.replaceChildren(...[draw(d)].flat().filter(Boolean))})
+    .catch(()=>{if(box.run===run)box.replaceChildren(failed(()=>load(box,job,draw,msg)))})}
+
+function grid(cards,{feature}={}){
+  const g=h('div',{class:'grid'}), end=h('div',{class:'sentinel'}); let n=0;
+  const tile=(c,i)=>{
+    const big=feature&&!artOnly&&i%7===0;
+    const img=c.image&&h('img',{alt:'',loading:'lazy',decoding:'async',src:`${c.image}/${artOnly||big?'high':'low'}.webp`});
+    img&&img.addEventListener('error',()=>img.classList.add('bad'));
+    return h('button',{class:'card','aria-label':c.name,onclick:()=>openCard(cards,i)},img,h('span',{},c.name))};
+  const more=()=>{if(n>=cards.length)return;
+    g.append(...cards.slice(n,n+42).map((c,i)=>tile(c,n+i)));n=Math.min(n+42,cards.length)};
+  g.repaint=()=>{g.className='grid'+(artOnly?' art':feature?' feature':'');const keep=n;n=0;g.replaceChildren();while(n<keep)more()};
+  g.repaint();more();
+  new IntersectionObserver(e=>e.some(x=>x.isIntersecting)&&more(),{rootMargin:'1400px'}).observe(end);
+  // keep filling if the sentinel never leaves the margin
+  end.fill=()=>{if(end.isConnected&&n<cards.length&&end.getBoundingClientRect().top<innerHeight+1400){more();requestAnimationFrame(end.fill)}};
+  requestAnimationFrame(end.fill);
+  return [g,end]}
+function cardList(list,none,opt){
+  const pics=(list||[]).filter(c=>c.image), gone=(list||[]).length-pics.length;
+  if(!gone&&!pics.length&&lang==='en')return empty(none||'No cards here','Check the spelling, or try a shorter name.');
+  if(!pics.length)return empty(none||'No card pictures here',lang==='en'?'The database has no scans for this yet.':'Scans in this language are limited. English has the most.',
+    lang!=='en'&&h('button',{class:'cta',onclick(){lang='en';store.set('lang','en');views.clear();render()}},'Switch to English'));
+  return [h('p',{class:'note'},`${pics.length.toLocaleString()} ${pics.length===1?'card':'cards'}${gone?`, plus ${gone} without a picture yet`:''}`),...grid(pics,opt)]}
+
+/* ---------- screens ---------- */
+let installEvt;addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvt=e;document.querySelectorAll('.install').forEach(b=>b.hidden=false)});
+addEventListener('appinstalled',()=>{installEvt=null;document.querySelectorAll('.install').forEach(b=>b.hidden=true)});
+const installBtn=()=>h('button',{class:'cta install',hidden:!installEvt,onclick:()=>installEvt?.prompt()},'Install app');
+
+const screens={
+  ''(){
+    const box=h('div'), chips=h('div',{class:'chips'}); let kind=store.get('kind',0); if(!KINDS[kind])kind=0;
+    const show=()=>load(box,()=>tcg('cards',{rarity:'eq:'+KINDS[kind][1],image:'notnull:'},'en'),
+      d=>d.length?grid(shuffle(d),{feature:true}):empty('Nothing in this group','Pick another group above.'),'Laying out the cards…');
+    KINDS.forEach(([n],i)=>chips.append(h('button',{'aria-pressed':String(i===kind),onclick(e){
+      kind=i;store.set('kind',i);[...chips.children].forEach(b=>b.setAttribute('aria-pressed',b===e.currentTarget));q.value='';show()}},n)));
+    const q=h('input',{class:'field',type:'search',placeholder:'Search every card by name','aria-label':'Search every card by name',enterkeyhint:'search',
+      oninput:debounce(()=>{const v=q.value.trim();chips.hidden=v.length>1;
+        if(v.length>1)load(box,()=>tcg('cards',{name:'like:'+v}),d=>cardList(d,`No cards called “${v}”`),'Searching…');
+        else if(!v)show()},350),
+      onkeydown:e=>e.key==='Enter'&&q.blur()});
+    show();
+    return [head('Full Art',{extra:[installBtn(),h('button',{class:'round','aria-label':'Shuffle',html:I.shuffle,onclick(){q.value='';chips.hidden=false;show();scrollTo(0,0)}}),artBtn()]}),q,chips,box]},
+
+  dex(id){return id?monPage(+id):(()=>{
+    const box=h('div');let all=[];
+    const draw=()=>{const v=plain(q.value.trim());
+      const l=all.filter(m=>!v||plain(m.name).includes(v)||String(m.id)===v.replace(/^#?0*/,''));
+      box.replaceChildren(l.length?h('div',{class:'dex'},l.map(m=>h('a',{href:'#/dex/'+m.id},
+        h('img',{src:`${SPRITES}/${m.id}.png`,alt:'',loading:'lazy',width:96,height:96}),m.name,h('small',{},m.id)))):empty('No Pokémon by that name','Check the spelling, or try its number.'))};
+    const q=h('input',{class:'field',type:'search',placeholder:'Name or number','aria-label':'Find a Pokémon',oninput:debounce(draw,120)});
+    const go=()=>{box.replaceChildren(loading());species().then(a=>{all=a;draw()}).catch(()=>box.replaceChildren(failed(go)))};go();
+    return [head('Pokémon'),q,box]})()},
+
+  sets(){const box=h('div');
+    load(box,async()=>{const s=await tcg('series');return Promise.all((s||[]).map(x=>tcg('series/'+enc(x.id))))},
+      series=>{series=series.filter(s=>s&&s.sets?.length).reverse();
+        return series.length?series.map(s=>h('section',{},h('h2',{class:'serie'},s.name),
+          h('div',{class:'sets'},s.sets.slice().reverse().map(x=>h('a',{href:'#/set/'+enc(x.id)},
+            x.logo&&h('img',{src:x.logo+'.webp',alt:'',loading:'lazy'}),h('b',{},x.name),h('small',{},(x.cardCount?.total??0)+' cards')))))):empty('No sets in this language yet','Choose another language above.')});
+    return [head('Sets',{extra:langSel()}),box]},
+
+  set(id){const box=h('div'),hd=head('Set',{back:'#/sets',extra:artBtn()});
+    load(box,()=>tcg('sets/'+enc(id)),s=>{if(!s)return empty('That set isn’t in this language','Choose another from the Sets tab.');
+      hd.querySelector('h1').textContent=s.name;
+      const y=String(s.releaseDate||'').slice(0,4);
+      return [y&&h('p',{class:'note'},'Released '+y),cardList(s.cards)].flat()});
+    return [hd,box]},
+
+  artists(){const box=h('div');let all=[];
+    const draw=()=>{const v=plain(q.value.trim()),l=all.filter(n=>plain(n).includes(v));
+      box.replaceChildren(l.length?h('ul',{class:'names'},l.map(n=>h('li',{},h('a',{href:'#/artist/'+enc(n)},n)))):empty('No artist by that name','Try just a first or last name.'))};
+    const q=h('input',{class:'field',type:'search',placeholder:'Find an artist','aria-label':'Find an artist',oninput:debounce(draw,120)});
+    const go=()=>{box.replaceChildren(loading());tcg('illustrators',null,'en').then(a=>{all=(a||[]).map(String).sort((x,y)=>x.localeCompare(y));draw()}).catch(()=>box.replaceChildren(failed(go)))};go();
+    return [head('Artists'),q,box]},
+
+  artist(name){const box=h('div');
+    load(box,()=>tcg('illustrators/'+enc(name),null,'en'),d=>cardList(d?.cards,'No cards by this artist'));
+    return [head(name,{back:'#/artists',extra:artBtn()}),box]},
+
+  saved(){
+    const ios=/iphone|ipad/i.test(navigator.userAgent)&&!navigator.standalone;
+    return [head('Saved',{extra:saved.length?artBtn():null}),
+      saved.length?grid(saved.slice()):empty('No saved cards yet','Open any card and tap Save to keep it here.',h('a',{class:'cta',href:'#/',style:'text-decoration:none'},'Browse the gallery')),
+      h('div',{style:'margin-top:36px;max-width:60ch'},installBtn(),
+        ios&&h('p',{class:'note'},'To install on iPhone: in Safari, tap Share, then Add to Home Screen.'),
+        h('p',{class:'note'},'Card scans and details come from TCGdex. Pokémon pictures and entries come from PokéAPI. This is an unofficial fan app. Pokémon and its card artwork belong to Nintendo, Creatures Inc. and GAME FREAK inc.'))].flat()}
+};
+
+function monPage(id){
+  const title=head('No. '+id,{back:'#/dex',extra:artBtn()}), box=h('div'), text=h('p'), img=h('img',{alt:''});
+  const art=s=>`${SPRITES}/other/official-artwork/${s?'shiny/':''}${id}.png`;img.src=art(false);
+  const seg=h('div',{class:'seg'},['Regular','Shiny'].map((t,i)=>h('button',{'aria-pressed':String(!i),onclick(e){img.src=art(!!i);[...seg.children].forEach(b=>b.setAttribute('aria-pressed',b===e.currentTarget))}},t)));
+  species().then(a=>{const m=a.find(m=>m.id===id);if(m){title.querySelector('h1').textContent=m.name;img.alt=m.name}}).catch(()=>{});
+  get(`${POKE}/pokemon-species/${id}/`).then(s=>{const e=(s?.flavor_text_entries||[]).filter(x=>x.language.name==='en').pop();
+    text.textContent=e?e.flavor_text.replace(/[\n\f\u00ad]+/g,' '):''}).catch(()=>{});
+  load(box,()=>tcg('dex-ids/'+id),d=>cardList(d?.cards,'No cards for this Pokémon'),'Finding its cards…');
+  return [title,h('div',{class:'mon'},img,text,seg),box]}
+
+/* ---------- routing: views stay alive so Back returns you to the same spot ---------- */
+const views=new Map();let current=null;
+const TABS=[['','Gallery','gallery'],['dex','Pokémon','dex'],['sets','Sets','sets'],['artists','Artists','artists'],['saved','Saved','saved']];
+const tabOf={set:'sets',artist:'artists'};
+function show(key){
+  const [name,...rest]=key.split('/');
+  if(current&&views.has(current))views.get(current).y=scrollY;
+  if(name==='saved')views.delete(key);
+  let v=views.get(key);
+  if(!v){const node=h('div',{class:'view'});node.append(...(screens[name]||screens[''])(rest.length?decodeURIComponent(rest.join('/')):undefined).filter(Boolean));v={node,y:0};
+    views.set(key,v);if(views.size>8)for(const k of views.keys())if(k!==key&&k!==current){views.delete(k);break}}
+  $('#app').replaceChildren(v.node);current=key;scrollTo(0,v.y);
+  const t=tabOf[name]??name;
+  $('nav').replaceChildren(...TABS.map(([k,l,i])=>h('a',{href:'#/'+k,'aria-current':k===t?'page':null},h('span',{html:I[i]}),l)))}
+function render(){
+  const key=location.hash.replace(/^#\/?/,'');
+  if(key.startsWith('card/')){
+    if(current===null)show('');
+    const [,l,id]=key.split('/');
+    let cid;try{cid=decodeURIComponent(id||'')}catch{cid=''}
+    if(!deck.some((c,i)=>c.id===cid&&(at=i,true))){deck=[{id:cid,lang:LANGS[l]?l:'en'}];at=0}
+    openViewer();return}
+  const was=!$('#viewer').hidden;closeViewer();
+  if(was&&current===key&&key!=='saved')return;
+  if(current!==key||!views.has(key)||key==='saved')show(key)}
+addEventListener('hashchange',render);
+
+/* ---------- viewer ---------- */
+let deck=[],at=0,direct=true,ui=null;
+function openCard(list,i){deck=list;at=i;direct=false;location.hash=cardHash(list[i])}
+function leave(){if(direct||history.length<2){location.replace('#/'+(current||''))}else history.back()}
+function closeViewer(){const v=$('#viewer');if(v.hidden)return;v.hidden=true;v.replaceChildren();ui=null;direct=true;document.body.classList.remove('locked');lastFocus?.focus?.({preventScroll:true})}
+let lastFocus;
+function openViewer(){
+  const v=$('#viewer');
+  if(!ui){
+    lastFocus=document.activeElement;
+    const el=ui={hold:h('div',{class:'hold'}),name:h('h2'),line:h('p'),by:h('p'),
+      save:h('button',{class:'save',onclick:toggleSave}),full:h('a',{target:'_blank',rel:'noopener'},'Full image')};
+    el.stage=h('div',{class:'stage'},el.hold);
+    const close=h('button',{class:'round','aria-label':'Close',html:I.close,onclick:leave});
+    v.replaceChildren(
+      h('div',{class:'top'},close,h('div',{},el.prev=h('button',{class:'round','aria-label':'Previous card',html:I.prev,onclick:()=>step(-1)}),el.next=h('button',{class:'round','aria-label':'Next card',html:I.next,onclick:()=>step(1)}))),
+      el.stage,
+      h('div',{class:'info'},h('div',{},el.name,el.line,el.by),h('div',{class:'acts'},el.save,
+        h('button',{onclick:share},h('span',{html:I.share}),'Share'),el.full)));
+    v.hidden=false;document.body.classList.add('locked');gestures(el.stage,el.hold);close.focus({preventScroll:true})}
+  paint()}
+function step(d){if(!deck[at+d])return;at+=d;history.replaceState(null,'',cardHash(deck[at]));paint(d)}
+const isSaved=c=>saved.some(s=>s.id===c.id&&artLang(s)===artLang(c));
+function saveLabel(){const on=isSaved(deck[at]);ui.save.setAttribute('aria-pressed',on);ui.save.textContent=on?'Saved':'Save'}
+function toggleSave(){const c=deck[at];if(!c.image)return;
+  saved=isSaved(c)?saved.filter(s=>!(s.id===c.id&&artLang(s)===artLang(c))):[{id:c.id,localId:c.localId,name:c.name,image:c.image},...saved];
+  if(!store.set('saved',saved))toast('This browser is blocking storage, so it won’t be kept');
+  else if(isSaved(c))navigator.serviceWorker?.controller?.postMessage({keep:[`${c.image}/high.webp`,`${c.image}/low.webp`]});
+  saveLabel()}
+async function share(){const c=deck[at],url=location.href.split('#')[0]+cardHash(c);
+  try{if(navigator.share)await navigator.share({title:c.name,url});else{await navigator.clipboard.writeText(url);toast('Link copied')}}catch(e){if(e.name!=='AbortError')toast('Couldn’t share from this browser')}}
+function picture(c){
+  if(!c.image)return;
+  const lo=h('img',{alt:'',src:`${c.image}/low.webp`}),hi=new Image();hi.alt=c.name||'';
+  ui.hold.replaceChildren(lo,h('div',{class:'foil'}));
+  hi.onload=()=>{if(deck[at]===c&&ui)lo.replaceWith(hi)};hi.src=`${c.image}/high.webp`;
+  ui.full.href=`${c.image}/high.png`;ui.full.hidden=false}
+async function paint(dir){
+  const c=deck[at],u=ui;u.reset(dir);
+  u.prev.disabled=!deck[at-1];u.next.disabled=!deck[at+1];
+  [u.prev,u.next].forEach(b=>b.style.opacity=b.disabled?.3:1);
+  u.hold.replaceChildren();u.name.textContent=c.name||'Loading…';u.line.textContent='\u00a0';u.by.textContent='\u00a0';u.full.hidden=true;u.foil=false;
+  picture(c);saveLabel();
+  for(const n of[deck[at+1],deck[at-1]])if(n?.image)new Image().src=`${n.image}/low.webp`;
+  let d;try{d=await tcg('cards/'+enc(c.id),null,c.image?artLang(c):c.lang||lang)}catch{d=undefined}
+  if(ui!==u||deck[at]!==c)return;
+  if(!d){if(!c.name)u.name.textContent=d===null?'That card isn’t in the database':'Couldn’t load this card';
+    u.line.textContent=d===null?'':'Details aren’t available right now.';return}
+  if(!c.name){Object.assign(c,{name:d.name,image:d.image,localId:d.localId});picture(c);saveLabel()}
+  u.name.textContent=d.name;
+  u.line.textContent=`${d.set?.name||''} ${d.localId}${d.set?.cardCount?.official?'/'+d.set.cardCount.official:''}${d.rarity&&d.rarity!=='None'?', '+d.rarity.toLowerCase():''}`;
+  u.by.replaceChildren(...(d.illustrator?['Art by ',h('a',{href:'#/artist/'+enc(d.illustrator)},d.illustrator)]:['Artist not listed']));
+  $('#viewer').style.setProperty('--room',(d.types&&ROOMS[d.types[0]])||'#4d5a8c');
+  u.foil=!!d.variants?.holo||/rare [a-z]|[a-z] rare/i.test(d.rarity||'')}
+
+/* drag turns the card, swipe changes card, swipe down closes, pinch or double-tap zooms */
+function gestures(stage,hold){
+  const pts=new Map();let s=1,x=0,y=0,start=null,tap=0,moved=false;
+  const still=matchMedia('(prefers-reduced-motion:reduce)').matches;
+  const zoomed=()=>$('#viewer').classList.toggle('zoomed',s>1.02);
+  const put=()=>hold.style.transform=`translate(${x}px,${y}px) scale(${s})`;
+  const ease=on=>hold.classList.toggle('ease',on);
+  const clamp=()=>{const mx=Math.max(0,(hold.offsetWidth*s-stage.clientWidth)/2),my=Math.max(0,(hold.offsetHeight*s-stage.clientHeight)/2);
+    x=Math.max(-mx,Math.min(mx,x));y=Math.max(-my,Math.min(my,y))};
+  const foil=o=>{const f=hold.querySelector('.foil');if(f)f.style.opacity=ui?.foil?o:0};
+  ui.reset=dir=>{s=1;x=y=0;zoomed();
+    if(dir&&!still){ease(false);hold.style.transform=`translateX(${dir*60}px) rotateY(${dir*-28}deg)`;hold.offsetWidth}
+    ease(true);put()};
+  const mid=()=>{const[a,b]=[...pts.values()];return{d:Math.hypot(a.x-b.x,a.y-b.y)||1,x:(a.x+b.x)/2,y:(a.y+b.y)/2}};
+  const centre=()=>{const r=stage.getBoundingClientRect();return[r.left+r.width/2,r.top+r.height/2]};
+  const zoomAt=(px,py,to)=>{const[cx,cy]=centre();to=Math.max(1,Math.min(5,to));const k=to/s;x=(px-cx)-(px-cx-x)*k;y=(py-cy)-(py-cy-y)*k;s=to};
+  const begin=()=>{const p=[...pts.values()][0];start=pts.size===2?{pinch:mid(),s}:p?{px:p.x,py:p.y,x,y,t:performance.now()}:null};
+  stage.addEventListener('pointerdown',e=>{if(pts.size>1)return;try{stage.setPointerCapture(e.pointerId)}catch{}
+    if(!pts.size)moved=false;pts.set(e.pointerId,{x:e.clientX,y:e.clientY});if(pts.size===2)moved=true;ease(false);begin()});
+  stage.addEventListener('pointermove',e=>{if(!pts.has(e.pointerId)||!start)return;pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    if(start.pinch){const m=mid();x+=m.x-start.pinch.x;y+=m.y-start.pinch.y;zoomAt(m.x,m.y,s*m.d/start.pinch.d);start.pinch=m;zoomed();put();return}
+    const dx=e.clientX-start.px,dy=e.clientY-start.py;if(Math.hypot(dx,dy)>8)moved=true;
+    if(s>1.02){x=start.x+dx;y=start.y+dy;clamp();put();return}
+    if(still)return;
+    hold.style.transform=`translate(${dx*.35}px,${Math.max(0,dy)*.35}px) rotateY(${Math.max(-38,Math.min(38,dx/5))}deg) rotateX(${Math.max(-22,Math.min(22,-dy/8))}deg)`;
+    hold.style.setProperty('--fx',50-dx/3+'%');hold.style.setProperty('--fy',50-dy/3+'%');if(moved)foil(.4)});
+  const end=e=>{if(!pts.delete(e.pointerId))return;
+    if(pts.size){begin();return}
+    const st=start;start=null;foil(0);ease(true);
+    if(!st||st.pinch||s>1.02||e.type==='pointercancel'){if(s<=1.02){s=1;x=y=0}else clamp();zoomed();put();if(moved||e.type==='pointercancel')return}
+    const dx=e.clientX-(st.px??e.clientX),dy=e.clientY-(st.py??e.clientY);
+    if(!moved){const now=performance.now();
+      if(now-tap<320){tap=0;if(s>1.02){s=1;x=y=0}else{zoomAt(e.clientX,e.clientY,2.6);clamp()}zoomed();put()}else{tap=now;put()}return}
+    if(s>1.02)return;
+    const fast=performance.now()-st.t<450;
+    if(Math.abs(dx)>Math.abs(dy)*1.3&&Math.abs(dx)>(fast?45:stage.clientWidth*.38)&&deck[at-Math.sign(dx)])return step(-Math.sign(dx));
+    if(dy>(fast?80:180)&&dy>Math.abs(dx)*1.3)return leave();
+    put()};
+  stage.addEventListener('pointerup',end);stage.addEventListener('pointercancel',end);
+  stage.addEventListener('wheel',e=>{e.preventDefault();ease(false);zoomAt(e.clientX,e.clientY,s*Math.exp(-e.deltaY/400));if(s<=1.02){s=1;x=y=0}else clamp();zoomed();put()},{passive:false})}
+addEventListener('keydown',e=>{if($('#viewer').hidden)return;
+  if(e.key==='Escape')leave();else if(e.key==='ArrowRight')step(1);else if(e.key==='ArrowLeft')step(-1);
+  else if(e.key==='Tab'){const f=[...$('#viewer').querySelectorAll('button:not(:disabled),a[href]')].filter(x=>x.offsetParent);
+    const a=f[0],z=f[f.length-1];if(e.shiftKey&&document.activeElement===a){e.preventDefault();z.focus()}else if(!e.shiftKey&&document.activeElement===z){e.preventDefault();a.focus()}}});
+
+render();
+if('serviceWorker'in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script>
+</body>
+</html>
