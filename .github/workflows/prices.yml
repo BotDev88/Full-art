@@ -1,0 +1,32 @@
+name: Update card prices
+on:
+  workflow_dispatch:            # the "Run workflow" button on the Actions tab
+  push:
+    branches: [main]
+    paths: ['tools/prices.ts', '.github/workflows/prices.yml']
+permissions:
+  contents: write
+concurrency: prices
+jobs:
+  prices:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Get the card list
+        run: git clone --quiet --depth 1 https://github.com/tcgdex/cards-database.git /tmp/cards
+      - name: Build the price lists
+        run: |
+          npm install --prefix /tmp/bun bun@1
+          /tmp/bun/node_modules/.bin/bun tools/prices.ts /tmp/cards /tmp/out
+      - name: Publish them on the data branch
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          cd /tmp/out
+          git init -q -b data
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add prices.json top.json
+          git commit -q -m "Prices $(date -u +%F)"
+          git push -q --force "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" data
