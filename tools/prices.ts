@@ -37,10 +37,11 @@ if (products.size < 5000 && !process.env.PRICES_BASE) throw Error('Too few price
 
 // 2. match them to cards
 const TIERS = [[], ['Common'], ['Uncommon'], ['Rare', 'Rare Holo', 'Holo Rare', 'Double rare', 'Holo Rare V'], [],
-  ['Special illustration rare', 'Hyper rare', 'Secret Rare', 'Shiny Ultra Rare', 'Rare Shining', 'LEGEND', 'Black White Rare', 'Mega Hyper Rare', 'Mega Attack Rare', 'Character Super Rare', 'Futuristic Rare', 'Pikachu Rare']]
+  ['Special illustration rare', 'Hyper rare', 'Secret Rare', 'Shiny Ultra Rare', 'Rare Shining', 'LEGEND', 'Black White Rare', 'Mega Hyper Rare', 'Mega Attack Rare', 'Character Super Rare', 'Futuristic Rare', 'Pikachu Rare', 'RGB Rare']]
 const pics = await json(PICS)
 const words = (s: string) => s.replace(/-/g, ' ').replace(/^./, c => c.toUpperCase())
 const all: Record<string, number> = {}
+const special: Record<string, string> = {} // rarer than the printed rarity says
 const cards: any[] = []
 for await (const file of new Glob('data/*/*/*.ts').scan(db)) {
   let c: any
@@ -58,21 +59,24 @@ for await (const file of new Glob('data/*/*/*.ts').scan(db)) {
     seen.add(pid)
     const rank = (t: string) => { const o = [c.variants?.normal || list.some((x: any) => x.type === 'normal') ? 'Normal' : 'Holofoil', 'Normal', 'Holofoil', 'Unlimited', 'Unlimited Holofoil'].indexOf(t); return o < 0 ? 9 : o }
     for (const r of (products.get(pid) ?? []).slice().sort((a, b) => rank(a.t) - rank(b.t))) {
-      const extra = versions.length ? [v.subtype && v.subtype !== 'unlimited' ? v.subtype : ''].filter(Boolean).map(words) : []
+      const extra = versions.length ? [v.subtype !== 'unlimited' && v.subtype, v.foil && v.foil + ' foil', ...(v.stamp ?? []).map((x: string) => x === '1st-edition' ? '' : x + ' stamp')].filter(Boolean).map(words) : []
       versions.push({ p: Math.abs(r.p), sold: r.p > 0, v: [...extra, r.t.replace('Holofoil', 'holo').replace('Edition', 'edition')].join(', ') })
     }
   }
   if (!versions.length) continue
-  const main = versions[0]
-  all[id] = main.p
   const sold = versions.filter(v => v.sold)
-  if (!sold.length) continue
+  if (!sold.length) continue // only asking prices: not a market value
+  all[id] = sold[0].p
   const best = sold.reduce((a, b) => b.p > a.p ? b : a)
   const date = typeof set.releaseDate === 'object' ? set.releaseDate.en : set.releaseDate
+  const year = +String(date).slice(0, 4), official = set.cardCount?.official
+  const label = /(\bStar|☆)( δ)?$/.test(name) && /^ex/.test(set.id) ? 'Gold Star' : /^Shining /.test(name) && year <= 2003 ? 'Shining'
+    : year < 2011 && official > 20 && /^\d+$/.test(localId) && +localId > official ? 'Secret card' : ''
+  if (label) special[id] = label
   const has = pics.en?.[set.serie.id]?.[set.id]?.[localId] || ['30th', 'me06'].includes(set.id)
   cards.push({
-    id, localId, name, set: set.name?.en, year: +String(date).slice(0, 4), rarity: c.rarity,
-    tier: Math.max(0, TIERS.findIndex(t => t.includes(c.rarity))) || 4,
+    id, localId, name, set: set.name?.en, year, rarity: label || c.rarity,
+    tier: label ? 5 : Math.max(0, TIERS.findIndex(t => t.includes(c.rarity))) || 4,
     usd: best.p, version: best.v, image: has ? `https://assets.tcgdex.net/en/${set.serie.id}/${set.id}/${localId}` : undefined
   })
 }
@@ -86,6 +90,6 @@ const now = new Date().toISOString(), year = new Date().getFullYear()
 const lists = { price: pick(() => true), rare: pick(c => c.tier === 5), vintage: pick(c => c.year <= 2003), recent: pick(c => c.year >= year - 1) }
 const need = new Set(Object.values(lists).flat())
 mkdirSync(out, { recursive: true })
-writeFileSync(`${out}/prices.json`, JSON.stringify({ updated: now, usd: all }))
+writeFileSync(`${out}/prices.json`, JSON.stringify({ updated: now, usd: all, special }))
 writeFileSync(`${out}/top.json`, JSON.stringify({ updated: now, lists, cards: Object.fromEntries(cards.filter(c => need.has(c.id)).map(({ id, tier, ...c }) => [id, { ...c, tier }])) }))
 console.log('top 10:', cards.slice(0, 10).map(c => `${c.name} (${c.set}, ${c.version}) $${c.usd}`).join('; '))
