@@ -1,5 +1,5 @@
 // Bump SHELL when you upload a new index.html so phones pick it up.
-const SHELL='fullart-shell-5', DATA='fullart-data', PICS='fullart-pics', KEPT='fullart-kept';
+const SHELL='fullart-shell-6', DATA='fullart-data', PICS='fullart-pics', KEPT='fullart-kept';
 const FILES=['./','index.html','manifest.webmanifest','cabin.woff2','icon-192.png','icon-512.png'];
 const APIS=['api.tcgdex.net','pokeapi.co','api.frankfurter.dev'], IMAGES=['assets.tcgdex.net','raw.githubusercontent.com'];
 const MAX={[DATA]:1500,[PICS]:700};

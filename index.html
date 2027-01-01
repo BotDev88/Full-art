@@ -610,7 +610,7 @@ const screens={
       return [h('p',{class:'note'},KIND.find(x=>x[0]===k)[2]+' Prices from '+new Date(d.updated).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'})+'.'),
         h('ol',{class:'ranks'},deck.map((c,i)=>{const img=c.image&&h('img',{src:c.image+'/low.webp',alt:'',loading:'lazy'});img&&img.addEventListener('error',()=>img.remove());
           const el=h('button',{class:'rank',onclick:()=>openCard(deck,i)},h('span',{class:'n'},i+1),h('span',{class:'th'+(owns(c)?' own':'')},img,tickMark()),
-            h('span',{},h('b',{},c.name),h('small',{},`${c.set}, ${c.year}`),h('small',{},`${c.rarity&&c.rarity!=='None'?c.rarity:'Promo'}, ${c.version.toLowerCase()}`),c.tier?pips(c.tier):null),
+            h('span',{},h('b',{},c.name),h('small',{},`${c.set}, ${c.year}`),h('small',{},`${c.rarity&&c.rarity!=='None'?c.rarity:'Promo'}, ${c.version.toLowerCase()}`),(c.tier===5?5:tierOf(c.rarity))?pips(c.tier===5?5:tierOf(c.rarity)):null),
             h('span',{class:'p'},h('b',{},conv(c.usd,'USD',fx)),h('small',{},other(c.usd,'USD',fx))));el.card=c;return h('li',{},el)}))]},'Ranking the cards…');
     KIND.forEach(([id,t])=>chips.append(h('button',{'aria-pressed':String(id===k),onclick(e){k=id;store.set('top',k);[...chips.children].forEach(b=>b.setAttribute('aria-pressed',b===e.currentTarget));show()}},t)));
     show();return [h('div',{class:'hero list'},scene('dragon',{horizon:.6}),head('Top cards')),chips,box]}
