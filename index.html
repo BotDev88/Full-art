@@ -79,6 +79,17 @@ svg{display:block}
 .seg button{height:44px;color:var(--soft);border-bottom:3px solid transparent}
 .seg button[aria-pressed=true]{color:var(--ink);font-weight:700;border-color:var(--edge)}
 
+/* evolution line */
+.evo{width:100%;margin:6px 0 20px}
+.evo h2{font-size:20px;margin:0 0 4px}
+.line{display:flex;align-items:flex-start;justify-content:center;gap:2px}
+.line.branched{flex-direction:column;align-items:center}
+.line .step{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 8px;min-width:0}
+.line>svg{flex:none;margin-top:34px;color:var(--soft)}.line.branched>svg{margin-top:0;transform:rotate(90deg)}
+.step a{display:block;width:100px;max-width:100%;padding:2px 2px 8px;text-align:center;text-decoration:none;color:inherit;line-height:1.2;border-bottom:3px solid transparent}
+.step a[aria-current]{border-color:var(--edge);font-weight:700}
+.step img{display:block;width:88px;height:88px;max-width:100%;object-fit:contain;image-rendering:pixelated;margin:0 auto}
+.step small{display:block;color:var(--soft);font-size:13px;font-weight:400;margin-top:2px}
 .serie{margin:22px 0 8px;font-size:20px;font-weight:700}
 .sets{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
 .sets a{display:flex;flex-direction:column;justify-content:flex-end;min-height:118px;padding:12px;border-radius:6px;background:var(--sheet);text-decoration:none;line-height:1.25}
@@ -126,7 +137,7 @@ nav a[aria-current]{color:var(--ink);font-weight:700;box-shadow:inset 0 3px var(
 .card .tag{inset:auto 0 0;display:flex;justify-content:space-between;align-items:center;min-height:28px;padding:3px 9px;background:#1a2145;color:#fff;font-weight:700;z-index:1!important;text-align:left}
 .card .tag .pips{display:inline-flex;position:static;gap:2px;padding:0;z-index:auto;inset:auto}.card .tag .pips i{width:6px;height:10px}
 .acts{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
-.acts>*{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:0 15px;border-radius:8px;background:rgba(0,0,0,.24);text-decoration:none;color:#fff}
+.acts>*{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:0 12px;flex:0 1 auto;white-space:nowrap;border-radius:8px;background:rgba(0,0,0,.24);text-decoration:none;color:#fff}
 .acts .save[aria-pressed=true]{background:#f2c230;color:#1a2145;font-weight:700}
 #viewer.zoomed .info,#viewer.zoomed .top{visibility:hidden}
 @media(min-width:800px) and (max-height:900px){.info{display:flex;justify-content:space-between;gap:24px;align-items:center}}
@@ -373,6 +384,39 @@ const screens={
         h('p',{class:'note'},'Card scans and details come from TCGdex. Pokémon pictures and entries come from PokéAPI. Prices are from TCGplayer and Cardmarket, by way of TCGdex. Exchange rates: Frankfurter (frankfurter.dev). This is an unofficial fan app. Pokémon and its card artwork belong to Nintendo, Creatures Inc. and GAME FREAK inc.'))].flat()}
 };
 
+/* ---------- evolution ---------- */
+const nice=s=>s.split('-').map(w=>w[0].toUpperCase()+w.slice(1)).join(' ');
+function howTo(list){const d=list?.[0];if(!d)return'';const o=[];
+  const t=d.trigger?.name;
+  if(d.item)o.push(nice(d.item.name));
+  if(t==='trade')o.push('Trade'+(d.trade_species?' for '+monName(d.trade_species.name):''));
+  if(d.min_level)o.push('Level '+d.min_level);
+  if(d.held_item)o.push('holding '+nice(d.held_item.name));
+  if(d.min_happiness)o.push('Friendship');
+  if(d.min_affection)o.push('Affection');
+  if(d.min_beauty)o.push('Beauty');
+  if(d.known_move)o.push('knowing '+nice(d.known_move.name));
+  if(d.known_move_type)o.push('knowing a '+nice(d.known_move_type.name)+' move');
+  if(d.location)o.push('at a special place');
+  if(d.needs_overworld_rain)o.push('in rain');
+  if(d.time_of_day)o.push(d.time_of_day==='day'?'by day':d.time_of_day==='night'?'at night':'at '+d.time_of_day.replace(/-/g,' '));
+  const x=o.join(', ')||(t==='level-up'?'Level up':'Special method');return x[0].toUpperCase()+x.slice(1)}
+async function evoLine(id){ // rows of stages, each {id,name,how,from}
+  const s=await get(`${POKE}/pokemon-species/${id}/`);if(!s?.evolution_chain)return null;
+  const c=await get(s.evolution_chain.url);if(!c)return null;
+  const rows=[];(function walk(n,depth,from){(rows[depth]??=[]).push({id:+n.species.url.split('/').filter(Boolean).pop(),name:monName(n.species.name),how:howTo(n.evolution_details),from});
+    n.evolves_to.forEach(k=>walk(k,depth+1,monName(n.species.name)))})(c.chain,0,'');
+  return rows}
+function drawEvo(rows,id){
+  if(!rows)return null;
+  if(rows.length===1)return h('p',{class:'note',style:'text-align:center'},`${rows[0][0].name} doesn’t evolve.`);
+  const branched=rows.some(x=>x.length>1);
+  return h('div',{class:'line'+(branched?' branched':'')},rows.map((x,i)=>{
+    const step=h('div',{class:'step'},x.map(m=>h('a',{href:'#/dex/'+m.id,'aria-current':m.id===id?'true':null},
+      h('img',{src:`${SPRITES}/${m.id}.png`,alt:'',width:96,height:96}),m.name,
+      i?h('small',{},m.how):null,i&&rows[i-1].length>1?h('small',{},'from '+m.from):null)));
+    if(!i)return step;const a=h('span',{html:I.next}).firstChild;return[a,step]}))}
+
 function monPage(id){
   const title=head('No. '+id,{back:'#/dex',extra:tools()}), box=h('div'), text=h('p'), img=h('img',{alt:''});
   const art=s=>`${SPRITES}/other/official-artwork/${s?'shiny/':''}${id}.png`;img.src=art(false);
@@ -380,8 +424,10 @@ function monPage(id){
   species().then(a=>{const m=a.find(m=>m.id===id);if(m){title.querySelector('h1').textContent=m.name;img.alt=m.name}}).catch(()=>{});
   get(`${POKE}/pokemon-species/${id}/`).then(s=>{const e=(s?.flavor_text_entries||[]).filter(x=>x.language.name==='en').pop();
     text.textContent=e?e.flavor_text.replace(/[\n\f\u00ad]+/g,' '):''}).catch(()=>{});
+  const evo=h('section',{class:'evo',hidden:true});
+  evoLine(id).then(x=>{const l=drawEvo(x,id);if(l){evo.append(h('h2',{},'Evolution'),l);evo.hidden=false}}).catch(()=>{});
   load(box,()=>tcg('dex-ids/'+id),d=>cardList(d?.cards,'No cards for this Pokémon'),'Finding its cards…');
-  return [title,h('div',{class:'mon'},img,text,seg),box]}
+  return [title,h('div',{class:'mon'},img,text,seg),evo,box]}
 
 /* ---------- routing: views stay alive so Back returns you to the same spot ---------- */
 const views=new Map();let current=null;
@@ -389,7 +435,7 @@ const TABS=[['','Gallery','gallery'],['dex','Pokémon','dex'],['sets','Sets','se
 const tabOf={set:'sets',artist:'artists'};
 function show(key){
   const [name,...rest]=key.split('/');
-  if(current&&views.has(current))views.get(current).y=scrollY;
+  if(current!==null&&views.has(current))views.get(current).y=scrollY;
   if(name==='saved')views.delete(key);
   let v=views.get(key);
   if(!v){const node=h('div',{class:'view'});node.append(...(screens[name]||screens[''])(rest.length?decodeURIComponent(rest.join('/')):undefined).filter(Boolean));v={node,y:0};
@@ -409,6 +455,7 @@ function render(){
   if(was&&current===key&&key!=='saved')return;
   if(current!==key||!views.has(key)||key==='saved')show(key)}
 addEventListener('hashchange',render);
+history.scrollRestoration='manual'; // the app puts you back where you were
 
 /* ---------- viewer ---------- */
 let deck=[],at=0,direct=true,ui=null;
@@ -421,14 +468,14 @@ function openViewer(){
   if(!ui){
     lastFocus=document.activeElement;
     const el=ui={hold:h('div',{class:'hold'}),name:h('h2'),line:h('p'),by:h('p'),worth:h('button',{class:'worth','aria-haspopup':'dialog',onclick:openSheet}),
-      save:h('button',{class:'save',onclick:toggleSave}),full:h('a',{target:'_blank',rel:'noopener'},'Full image')};
+      save:h('button',{class:'save',onclick:toggleSave}),evo:h('button',{'aria-haspopup':'dialog',onclick:openEvo},'Evolution'),full:h('a',{target:'_blank',rel:'noopener'},'Full image')};
     el.stage=h('div',{class:'stage'},el.hold);
     const close=h('button',{class:'round','aria-label':'Close',html:I.close,onclick:leave});
     v.replaceChildren(
       h('div',{class:'top'},close,h('div',{},el.prev=h('button',{class:'round','aria-label':'Previous card',html:I.prev,onclick:()=>step(-1)}),el.next=h('button',{class:'round','aria-label':'Next card',html:I.next,onclick:()=>step(1)}))),
       el.stage,
       h('div',{class:'info'},h('div',{},el.name,el.line,el.by,el.worth),h('div',{class:'acts'},el.save,
-        h('button',{onclick:share},h('span',{html:I.share}),'Share'),el.full)));
+        el.evo,h('button',{onclick:share},'Share'),el.full)));
     v.hidden=false;document.body.classList.add('locked');gestures(el.stage,el.hold);close.focus({preventScroll:true})}
   paint()}
 function step(d){if(!deck[at+d])return;at+=d;history.replaceState(null,'',cardHash(deck[at]));paint(d)}
@@ -455,12 +502,20 @@ async function drawWorth(u,c,d){
   u.worth.replaceChildren(h('span',{},rar.tier?pips(rar.tier):null,h('small',{},rar.name)),
     h('span',{},h('b',{},p.main?conv(p.main.price,p.main.unit,fx):'No price'),h('small',{},p.main?(p.main.unit==='USD'?'US':'Europe')+' market, see details':'Not listed for sale')))}
 function closeSheet(){const s=$('#viewer .sheet');if(s){s.remove();ui?.worth.focus({preventScroll:true})}}
+const sheetClose=()=>h('button',{class:'round','aria-label':'Close details',html:I.close,onclick:closeSheet});
+function openEvo(){
+  const ids=ui?.evoIds;if(!ids?.length)return;$('#viewer .sheet')?.remove();
+  const close=sheetClose(),box=h('div',{style:'padding-bottom:8px'});
+  $('#viewer').append(h('div',{class:'sheet',role:'dialog','aria-label':'Evolution'},h('header',{},h('h3',{},'Evolution'),close),box,h('p',{},'Tap a Pokémon to see all of its cards.')));
+  load(box,()=>Promise.all(ids.map(evoLine)),l=>{const seen=new Set();
+    return l.map((x,i)=>{const k=x?.[0][0].id;if(!x||seen.has(k))return null;seen.add(k);return drawEvo(x,ids[i])})});
+  close.focus({preventScroll:true})}
 function openSheet(){
   if(!ui?.detail)return;$('#viewer .sheet')?.remove();
   const{rar,fx,p}=ui.detail;
   const rows=l=>h('dl',{},l.map(x=>h('div',{},h('dt',{},x.label),h('dd',{},h('b',{},conv(x.price,x.unit,fx)),
     h('small',{},[x.unit!==money&&fx?fmt(x.price,x.unit):null,x.low?'from '+conv(x.low,x.unit,fx):null].filter(Boolean).join(', '))))));
-  const close=h('button',{class:'round','aria-label':'Close details',html:I.close,onclick:closeSheet});
+  const close=sheetClose();
   $('#viewer').append(h('div',{class:'sheet',role:'dialog','aria-label':'Rarity and price'},
     h('header',{},h('h3',{},'Rarity and price'),
       h('select',{class:'lang','aria-label':'Currency',onchange(e){money=e.target.value;store.set('money',money);repaintAll();drawWorth(ui,deck[at],ui.detail.d).then(openSheet)}},Object.entries(MONEY).map(([k,v])=>h('option',{value:k,selected:k===money},v[1]))),close),
@@ -473,7 +528,7 @@ async function paint(dir){
   const c=deck[at],u=ui;u.reset(dir);
   u.prev.disabled=!deck[at-1];u.next.disabled=!deck[at+1];
   [u.prev,u.next].forEach(b=>b.style.opacity=b.disabled?.3:1);
-  u.hold.replaceChildren();u.name.textContent=c.name||'Loading…';u.line.textContent='\u00a0';u.by.textContent='\u00a0';u.full.hidden=true;u.foil=false;u.detail=null;closeSheet();
+  u.hold.replaceChildren();u.name.textContent=c.name||'Loading…';u.line.textContent='\u00a0';u.by.textContent='\u00a0';u.full.hidden=true;u.foil=false;u.detail=null;u.evoIds=null;u.evo.hidden=true;closeSheet();
   u.worth.disabled=true;u.worth.replaceChildren(h('span',{},h('b',{},'\u00a0'),h('small',{},'Checking rarity and price…')));
   picture(c);saveLabel();
   for(const n of[deck[at+1],deck[at-1]])if(n?.image)new Image().src=`${n.image}/low.webp`;
@@ -487,6 +542,7 @@ async function paint(dir){
   u.by.replaceChildren(...(d.illustrator?['Art by ',h('a',{href:'#/artist/'+enc(d.illustrator)},d.illustrator)]:['Artist not listed']));
   $('#viewer').style.setProperty('--room',(d.types&&ROOMS[d.types[0]])||'#4d5a8c');
   drawWorth(u,c,d);
+  u.evoIds=d.dexId||[];u.evo.hidden=!u.evoIds.length;
   u.foil=!!d.variants?.holo||/rare [a-z]|[a-z] rare/i.test(d.rarity||'')}
 
 /* drag turns the card, swipe changes card, swipe down closes, pinch or double-tap zooms */
@@ -531,7 +587,7 @@ function gestures(stage,hold){
   stage.addEventListener('wheel',e=>{e.preventDefault();ease(false);zoomAt(e.clientX,e.clientY,s*Math.exp(-e.deltaY/400));if(s<=1.02){s=1;x=y=0}else clamp();zoomed();put()},{passive:false})}
 addEventListener('keydown',e=>{if($('#viewer').hidden)return;
   if(e.key==='Escape'){if($('#viewer .sheet'))closeSheet();else leave()}else if($('#viewer .sheet')&&e.key!=='Tab')return;else if(e.key==='ArrowRight')step(1);else if(e.key==='ArrowLeft')step(-1);
-  else if(e.key==='Tab'){const f=[...($('#viewer .sheet')||$('#viewer')).querySelectorAll('select,button:not(:disabled),a[href]')].filter(x=>x.offsetParent);
+  else if(e.key==='Tab'){const f=[...($('#viewer .sheet')||$('#viewer')).querySelectorAll('select,a[href],button:not(:disabled)')].filter(x=>x.offsetParent);
     const a=f[0],z=f[f.length-1];if(e.shiftKey&&document.activeElement===a){e.preventDefault();z.focus()}else if(!e.shiftKey&&document.activeElement===z){e.preventDefault();a.focus()}}});
 
 render();
