@@ -1,0 +1,34 @@
+name: Find missing card pictures
+on:
+  workflow_dispatch:            # the "Run workflow" button on the Actions tab
+  push:
+    branches: [main]
+    paths: ['tools/pictures.ts', '.github/workflows/pictures.yml']
+permissions:
+  contents: write
+concurrency: pictures
+jobs:
+  pictures:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Get the two card lists
+        run: |
+          git clone --quiet --depth 1 https://github.com/tcgdex/cards-database.git /tmp/cards
+          git clone --quiet --depth 1 https://github.com/PokemonTCG/pokemon-tcg-data.git /tmp/alt
+      - name: Match them
+        run: |
+          npm install --prefix /tmp/bun bun@1
+          /tmp/bun/node_modules/.bin/bun tools/pictures.ts /tmp/cards /tmp/alt /tmp/out
+      - name: Publish the result on the pictures branch
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          cd /tmp/out
+          git init -q -b pictures
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add pictures.json
+          git commit -q -m "Pictures $(date -u +%F)"
+          git push -q --force "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" pictures
