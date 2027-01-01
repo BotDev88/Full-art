@@ -125,6 +125,7 @@ nav a[aria-current]{color:var(--ink);font-weight:700;box-shadow:inset 0 3px var(
 .hold{position:relative;height:min(100%,calc((100vw - 36px)*1.375));aspect-ratio:600/825;border-radius:4.6%/3.4%;overflow:hidden;background:rgba(0,0,0,.2);box-shadow:0 18px 44px rgba(0,0,0,.38);will-change:transform}
 .hold.ease{transition:transform .28s cubic-bezier(.2,.8,.3,1)}
 .hold img{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.nopic{position:absolute;inset:0;display:grid;place-content:center;padding:24px;text-align:center}
 .foil{position:absolute;inset:0;pointer-events:none;opacity:0;mix-blend-mode:color-dodge;transition:opacity .25s;
   background:linear-gradient(115deg,transparent 20%,#ff8a8a 34%,#ffe98a 42%,#9dffb0 50%,#8ad0ff 58%,#d79bff 66%,transparent 80%);background-size:260% 260%;background-position:var(--fx,50%) var(--fy,50%)}
 .info{padding:12px 18px 10px;position:relative;z-index:2;max-width:620px;width:100%;margin:0 auto}
@@ -263,7 +264,16 @@ const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random(
 const plain=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
 let toastT;function toast(t){const e=$('#toast');e.textContent=t;e.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>e.hidden=true,2600)}
 function debounce(f,ms){let t;return(...a)=>{clearTimeout(t);t=setTimeout(()=>f(...a),ms)}}
-const artLang=c=>(c.image||'').split('/')[3]||lang;
+const artLang=c=>(c.image||'').split('/')[3]||c.lang||lang;
+/* ---------- pictures: TCGdex first, then the stand-ins listed by the repo's "Find missing card pictures" action ---------- */
+let standIns={};
+const picsReady=Promise.race([get('https://raw.githubusercontent.com/BotDev88/Full-art/pictures/pictures.json').then(d=>{standIns=d?.pics||{}}).catch(()=>{}),new Promise(f=>setTimeout(f,4000))]);
+const SOURCE={p:(x,big)=>`https://images.pokemontcg.io/${x}${big?'_hires':''}.png`,s:(x,big)=>`https://images.scrydex.com/pokemon/${x}/${big?'large':'small'}`,t:(x,big)=>`https://tcgplayer-cdn.tcgplayer.com/product/${x}${big?'_in_1000x1000':'_200w'}.jpg`};
+const urls=(c,big)=>[...(c.image?[`${c.image}/${big?'high':'low'}.webp`]:[]),...(standIns[c.id]||'').split('|').filter(Boolean).map(r=>SOURCE[r[0]](r.slice(2),big))];
+const hasPic=c=>!!(c.image||standIns[c.id]);
+function cardImg(c,big,props,fail){ // moves on to the next source when one doesn't load
+  const l=urls(c,big);if(!l.length)return null;let i=0;
+  const im=h('img',{alt:'',decoding:'async',...props});im.addEventListener('error',()=>{if(++i<l.length)im.src=l[i];else fail?.(im)});im.src=l[0];return im}
 const cardHash=c=>`#/card/${artLang(c)}/${enc(c.id)}`;
 
 const ODD={'mr-mime':'Mr. Mime','mr-rime':'Mr. Rime','mime-jr':'Mime Jr.','nidoran-f':'Nidoran ♀','nidoran-m':'Nidoran ♂','farfetchd':"Farfetch'd",'sirfetchd':"Sirfetch'd",'ho-oh':'Ho-Oh','porygon-z':'Porygon-Z','type-null':'Type: Null','jangmo-o':'Jangmo-o','hakamo-o':'Hakamo-o','kommo-o':'Kommo-o','flabebe':'Flabébé','wo-chien':'Wo-Chien','chien-pao':'Chien-Pao','ting-lu':'Ting-Lu','chi-yu':'Chi-Yu'};
@@ -463,7 +473,7 @@ const setOf=c=>c.id.slice(0,c.id.length-String(c.localId).length-1);
 let marking=false;
 function toggleHave(c){
   if(!c?.id||!c.name)return;const k=keyOf(c);
-  if(owns(c))delete have[k];else{have[k]={id:c.id,localId:c.localId,name:c.name,image:c.image,t:Date.now()};navigator.storage?.persist?.().catch(()=>{})}
+  if(owns(c))delete have[k];else{have[k]={id:c.id,localId:c.localId,name:c.name,image:c.image,lang:artLang(c),t:Date.now()};navigator.storage?.persist?.().catch(()=>{})}
   if(!store.set('have',have))toast('This browser is blocking storage, so it won’t be kept');
   refreshHave();return owns(c)}
 const perSet=()=>{const m={};for(const c of Object.values(have)){const s=setOf(c);m[s]=(m[s]||0)+1}return m};
@@ -505,15 +515,14 @@ const failed=retry=>empty(navigator.onLine?'The card database didn’t answer':'
 function load(box,job,draw,msg){
   box.replaceChildren(loading(msg));
   const run=box.run={};
-  job().then(d=>{if(box.run===run)box.replaceChildren(...[draw(d)].flat().filter(Boolean))})
+  Promise.all([job(),picsReady]).then(([d])=>{if(box.run===run)box.replaceChildren(...[draw(d)].flat().filter(Boolean))})
     .catch(()=>{if(box.run===run)box.replaceChildren(failed(()=>load(box,job,draw,msg)))})}
 
 function grid(cards,{feature}={}){
   const g=h('div',{class:'grid'}), end=h('div',{class:'sentinel'}); let n=0;
   const tile=(c,i)=>{
     const big=feature&&!artOnly&&i%7===0;
-    const img=c.image&&h('img',{alt:'',loading:'lazy',decoding:'async',src:`${c.image}/${artOnly||big?'high':'low'}.webp`});
-    img&&img.addEventListener('error',()=>img.classList.add('bad'));
+    const img=cardImg(c,artOnly||big,{loading:'lazy'},im=>im.classList.add('bad'));
     const el=h('button',{class:'card'+(owns(c)?' own':''),'aria-label':c.name,onclick:()=>{if(marking){const on=toggleHave(c);el.setAttribute('aria-label',c.name+(on?', you have it':''))}else openCard(cards,i)}},img,h('span',{},c.name),tickMark());
     el.card=c;if(priceTags)tagger.observe(el);return el};
   const more=()=>{if(n>=cards.length)return;
@@ -526,7 +535,7 @@ function grid(cards,{feature}={}){
   requestAnimationFrame(end.fill);
   return [g,end]}
 function cardList(list,none,opt){
-  const pics=(list||[]).filter(c=>c.image), gone=(list||[]).length-pics.length;
+  const pics=(list||[]).filter(hasPic), gone=(list||[]).length-pics.length;
   if(!gone&&!pics.length&&lang==='en')return empty(none||'No cards here','Check the spelling, or try a shorter name.');
   if(!pics.length)return empty(none||'No card pictures here',lang==='en'?'The database has no scans for this yet.':'Scans in this language are limited. English has the most.',
     lang!=='en'&&h('button',{class:'cta',onclick(){lang='en';store.set('lang','en');views.clear();render()}},'Switch to English'));
@@ -540,8 +549,8 @@ const installBtn=()=>h('button',{class:'cta install',hidden:!installEvt,onclick:
 const screens={
   ''(){
     const box=h('div'), chips=h('div',{class:'chips'}); let kind=store.get('kind',0); if(!KINDS[kind])kind=0;
-    const show=()=>load(box,()=>tcg('cards',{rarity:'eq:'+KINDS[kind][1],image:'notnull:'},'en'),
-      d=>d.length?grid(shuffle(d),{feature:true}):empty('Nothing in this group','Pick another group above.'),'Laying out the cards…');
+    const show=()=>load(box,()=>tcg('cards',{rarity:'eq:'+KINDS[kind][1]},'en'),
+      d=>(d=(d||[]).filter(hasPic)).length?grid(shuffle(d),{feature:true}):empty('Nothing in this group','Pick another group above.'),'Laying out the cards…');
     KINDS.forEach(([n],i)=>chips.append(h('button',{'aria-pressed':String(i===kind),onclick(e){
       kind=i;store.set('kind',i);[...chips.children].forEach(b=>b.setAttribute('aria-pressed',b===e.currentTarget));q.value='';show()}},n)));
     const q=h('input',{class:'field',type:'search',placeholder:'Search every card by name','aria-label':'Search every card by name',enterkeyhint:'search',
@@ -608,7 +617,7 @@ const screens={
     const show=()=>load(box,()=>Promise.all([get(LISTS+'top.json'),rates()]),([d,fx])=>{
       const deck=(d?.lists[k]||[]).map(id=>({id,...d.cards[id]}));if(!deck.length)return empty('The list isn’t ready yet','Try again in a few minutes.');
       return [h('p',{class:'note'},KIND.find(x=>x[0]===k)[2]+' Prices from '+new Date(d.updated).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'})+'.'),
-        h('ol',{class:'ranks'},deck.map((c,i)=>{const img=c.image&&h('img',{src:c.image+'/low.webp',alt:'',loading:'lazy'});img&&img.addEventListener('error',()=>img.remove());
+        h('ol',{class:'ranks'},deck.map((c,i)=>{const img=cardImg(c,false,{loading:'lazy'},im=>im.remove());
           const el=h('button',{class:'rank',onclick:()=>openCard(deck,i)},h('span',{class:'n'},i+1),h('span',{class:'th'+(owns(c)?' own':'')},img,tickMark()),
             h('span',{},h('b',{},c.name),h('small',{},`${c.set}, ${c.year}`),h('small',{},`${c.rarity&&c.rarity!=='None'?c.rarity:'Promo'}, ${c.version.toLowerCase()}`),(c.tier===5?5:tierOf(c.rarity))?pips(c.tier===5?5:tierOf(c.rarity)):null),
             h('span',{class:'p'},h('b',{},conv(c.usd,'USD',fx)),h('small',{},other(c.usd,'USD',fx))));el.card=c;return h('li',{},el)}))]},'Ranking the cards…');
@@ -620,14 +629,14 @@ const mineHead=extra=>h('div',{},head('My cards',{extra}),h('div',{class:'chips'
 const credits=()=>h('div',{style:'max-width:60ch'},installBtn(),
   canSay&&h('label',{class:'switch'},h('input',{type:'checkbox',checked:sayNames,onchange(e){sayNames=e.target.checked;store.set('say',sayNames);if(sayNames)say('Pikachu');else speechSynthesis.cancel()}}),'Say names aloud when I open a card or Pokémon'),
   /iphone|ipad/i.test(navigator.userAgent)&&!navigator.standalone&&h('p',{class:'note'},'To install on iPhone: in Safari, tap Share, then Add to Home Screen.'),
-  h('p',{class:'note'},'Card scans and details come from TCGdex. Pokémon pictures, entries and evolutions come from PokéAPI. Prices are from TCGplayer and Cardmarket, by way of TCGdex and TCGCSV. Exchange rates: Frankfurter (frankfurter.dev). This is an unofficial fan app. Pokémon and its card artwork belong to Nintendo, Creatures Inc. and GAME FREAK inc.'));
+  h('p',{class:'note'},'Card scans and details come from TCGdex. Pokémon pictures, entries and evolutions come from PokéAPI. Prices are from TCGplayer and Cardmarket, by way of TCGdex and TCGCSV. Pictures missing from TCGdex come from pokemontcg.io, Scrydex and TCGplayer. Exchange rates: Frankfurter (frankfurter.dev). This is an unofficial fan app. Pokémon and its card artwork belong to Nintendo, Creatures Inc. and GAME FREAK inc.'));
 // the lists live only on this phone, so offer a file copy
 function backup(){
   const file=h('input',{type:'file',accept:'.json,application/json',hidden:true,onchange:async e=>{
     try{const d=JSON.parse(await e.target.files[0].text()),ok=c=>c&&typeof c.id==='string'&&typeof c.name==='string'&&(!c.image||String(c.image).startsWith('https://assets.tcgdex.net/'));
       if(d.app!=='full-art')throw 0;let n=0;
-      for(const c of Object.values(d.have||{}))if(ok(c)&&c.localId!=null&&!owns(c)){have[keyOf(c)]={id:c.id,localId:c.localId,name:c.name,image:c.image,t:+c.t||Date.now()};n++}
-      for(const c of d.saved||[])if(ok(c)&&c.image&&!isSaved(c)){saved.push({id:c.id,localId:c.localId,name:c.name,image:c.image});n++}
+      for(const c of Object.values(d.have||{}))if(ok(c)&&c.localId!=null&&!owns(c)){have[keyOf(c)]={id:c.id,localId:c.localId,name:c.name,image:c.image,lang:LANGS[c.lang]?c.lang:undefined,t:+c.t||Date.now()};n++}
+      for(const c of d.saved||[])if(ok(c)&&!isSaved(c)){saved.push({id:c.id,localId:c.localId,name:c.name,image:c.image,lang:LANGS[c.lang]?c.lang:undefined});n++}
       store.set('have',have);store.set('saved',saved);toast(n?`Restored ${n} ${n===1?'card':'cards'}`:'Everything in that backup is already here');views.clear();render()}
     catch{toast('That isn’t a Full Art backup file')}}});
   return h('div',{},h('p',{class:'note',style:'max-width:60ch'},'Your lists are kept on this phone only. Save a backup now and then, so you can restore them after clearing your browser or changing phones.'),
@@ -790,24 +799,24 @@ function step(d){if(!deck[at+d])return;at+=d;history.replaceState(null,'',cardHa
 const isSaved=c=>saved.some(s=>s.id===c.id&&artLang(s)===artLang(c));
 function saveLabel(){const on=isSaved(deck[at]);ui.save.setAttribute('aria-pressed',on);ui.save.textContent=on?'Saved':'Save'}
 function haveLabel(){const on=owns(deck[at]);ui.have.setAttribute('aria-pressed',on);ui.have.replaceChildren(h('span',{html:on?I.check:I.own}),on?'I have it':'Do you have it?')}
-function toggleSave(){const c=deck[at];if(!c.image)return;
-  saved=isSaved(c)?saved.filter(s=>!(s.id===c.id&&artLang(s)===artLang(c))):[{id:c.id,localId:c.localId,name:c.name,image:c.image},...saved];
+function toggleSave(){const c=deck[at];if(!c.name)return;
+  saved=isSaved(c)?saved.filter(s=>!(s.id===c.id&&artLang(s)===artLang(c))):[{id:c.id,localId:c.localId,name:c.name,image:c.image,lang:artLang(c)},...saved];
   if(!store.set('saved',saved))toast('This browser is blocking storage, so it won’t be kept');
-  else if(isSaved(c))navigator.serviceWorker?.controller?.postMessage({keep:[`${c.image}/high.webp`,`${c.image}/low.webp`]});
+  else if(isSaved(c))navigator.serviceWorker?.controller?.postMessage({keep:[urls(c,true)[0],urls(c,false)[0]].filter(Boolean)});
   saveLabel()}
 async function share(){const c=deck[at],url=location.href.split('#')[0]+cardHash(c);
   try{if(navigator.share)await navigator.share({title:c.name,url});else{await navigator.clipboard.writeText(url);toast('Link copied')}}catch(e){if(e.name!=='AbortError')toast('Couldn’t share from this browser')}}
 function picture(c){
-  if(!c.image)return;
-  const lo=h('img',{alt:'',src:`${c.image}/low.webp`}),hi=new Image();hi.alt=c.name||'';
+  if(!hasPic(c)){ui.hold.replaceChildren(h('span',{class:'nopic'},'No picture of this card yet'));return}
+  const lo=cardImg(c,false,{},im=>im.replaceWith(h('span',{class:'nopic'},'No picture of this card yet'))),hi=cardImg(c,true,{alt:c.name||''});
   ui.hold.replaceChildren(lo,h('div',{class:'foil'}));
-  hi.onload=()=>{if(deck[at]===c&&ui)lo.replaceWith(hi)};hi.src=`${c.image}/high.webp`;
-  ui.full.href=`${c.image}/high.png`;ui.full.hidden=false}
+  hi.addEventListener('load',()=>{if(deck[at]===c&&ui){(lo.isConnected?lo:ui.hold.querySelector('.nopic'))?.replaceWith(hi);ui.full.href=hi.src.replace(/high\.webp$/,'high.png')}});
+  ui.full.href=urls(c,true)[0].replace(/high\.webp$/,'high.png');ui.full.hidden=false}
 function setRoom(name){const v=$('#viewer'),old=[...v.querySelectorAll(':scope>.scene')];
   if(old.at(-1)?.scene.name===name)return;v.style.setProperty('--room',SCENES[name].ground);
   v.prepend(...old,scene(name,{horizon:.58}));setTimeout(()=>{old.forEach(o=>o.remove());prune()},520)}
 async function drawWorth(u,c,d){
-  const[rar,fx]=await Promise.all([rarityOf(d,c.image?artLang(c):lang),rates()]);
+  const[rar,fx]=await Promise.all([rarityOf(d,artLang(c)),rates()]);
   if(ui!==u||deck[at]!==c)return;
   const p=pricesOf(d);u.detail={d,rar,fx,p};
   u.worth.disabled=false;
@@ -842,9 +851,9 @@ async function paint(dir){
   [u.prev,u.next].forEach(b=>b.style.opacity=b.disabled?.3:1);
   u.hold.replaceChildren();u.name.textContent=c.name||'Loading…';u.line.textContent='\u00a0';u.by.textContent='\u00a0';u.full.hidden=true;u.foil=false;u.detail=null;u.evoIds=null;u.evo.hidden=true;closeSheet();
   u.worth.disabled=true;u.worth.replaceChildren(h('span',{},h('b',{},'\u00a0'),h('small',{},'Checking rarity and price…')));
-  picture(c);saveLabel();haveLabel();
-  for(const n of[deck[at+1],deck[at-1]])if(n?.image)new Image().src=`${n.image}/low.webp`;
-  let d;try{d=await tcg('cards/'+enc(c.id),null,c.image?artLang(c):c.lang||lang)}catch{d=undefined}
+  picsReady.then(()=>{if(ui===u&&deck[at]===c&&c.name)picture(c)});saveLabel();haveLabel();
+  for(const n of[deck[at+1],deck[at-1]])if(n&&hasPic(n))new Image().src=urls(n,false)[0];
+  let d;try{d=await tcg('cards/'+enc(c.id),null,artLang(c))}catch{d=undefined}
   if(ui!==u||deck[at]!==c)return;
   if(!d){if(!c.name)u.name.textContent=d===null?'That card isn’t in the database':'Couldn’t load this card';
     u.line.textContent=d===null?'':'Details aren’t available right now.';u.worth.replaceChildren(h('span',{},h('small',{},'No rarity or price to show.')));return}
@@ -852,7 +861,7 @@ async function paint(dir){
   u.name.textContent=d.name;
   u.line.textContent=`${d.set?.name||''} ${d.localId}${d.set?.cardCount?.official?'/'+d.set.cardCount.official:''}`;
   u.by.replaceChildren(...(d.illustrator?['Art by ',h('a',{href:'#/artist/'+enc(d.illustrator)},d.illustrator)]:['Artist not listed']));
-  cardScene(d,c.image?artLang(c):lang).then(n=>{if(ui===u&&deck[at]===c)setRoom(n)});
+  cardScene(d,artLang(c)).then(n=>{if(ui===u&&deck[at]===c)setRoom(n)});
   drawWorth(u,c,d);
   u.evoIds=d.dexId||[];u.evo.hidden=!u.evoIds.length;
   u.foil=!!d.variants?.holo||/rare [a-z]|[a-z] rare/i.test(d.rarity||'')}

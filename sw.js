@@ -1,7 +1,7 @@
 // Bump SHELL when you upload a new index.html so phones pick it up.
-const SHELL='fullart-shell-6', DATA='fullart-data', PICS='fullart-pics', KEPT='fullart-kept';
+const SHELL='fullart-shell-7', DATA='fullart-data', PICS='fullart-pics', KEPT='fullart-kept';
 const FILES=['./','index.html','manifest.webmanifest','cabin.woff2','icon-192.png','icon-512.png'];
-const APIS=['api.tcgdex.net','pokeapi.co','api.frankfurter.dev'], IMAGES=['assets.tcgdex.net','raw.githubusercontent.com'];
+const APIS=['api.tcgdex.net','pokeapi.co','api.frankfurter.dev'], IMAGES=['assets.tcgdex.net','raw.githubusercontent.com','images.pokemontcg.io','images.scrydex.com','tcgplayer-cdn.tcgplayer.com'];
 const MAX={[DATA]:1500,[PICS]:700};
 const noCors=new Set(); // image hosts that refuse readable responses; the browser's own cache handles those
 
@@ -18,7 +18,7 @@ async function put(name,req,res){
 const stamp=async r=>new Response(await r.blob(),{headers:{'content-type':'application/json','x-stored':String(Date.now())}});
 async function data(e){
   const hit=await caches.match(e.request);
-  if(/\/cards\/[^/]+$|frankfurter|\/Full-art\/data\//.test(e.request.url)){ // prices: reuse for 12 hours, then ask again
+  if(/\/cards\/[^/]+$|frankfurter|\/Full-art\/(data|pictures)\//.test(e.request.url)){ // prices: reuse for 12 hours, then ask again
     if(hit&&Date.now()-Number(hit.headers.get('x-stored'))<432e5)return hit;
     try{const r=await fetch(e.request);if(r.ok)e.waitUntil(stamp(r.clone()).then(x=>put(DATA,e.request,x)));else if(hit)return hit;return r}
     catch(err){if(hit)return hit;throw err}
@@ -43,7 +43,7 @@ self.addEventListener('fetch',e=>{
   if(u.origin===location.origin){
     e.respondWith(caches.match(e.request,{ignoreSearch:true}).then(r=>r||fetch(e.request)));
   }else if(APIS.includes(u.host))e.respondWith(data(e));
-  else if(u.pathname.startsWith('/BotDev88/Full-art/data/'))e.respondWith(data(e));
+  else if(u.pathname.startsWith('/BotDev88/Full-art/'))e.respondWith(data(e));
   else if(IMAGES.includes(u.host)&&e.request.destination==='image')e.respondWith(picture(e));
 });
 // Saved cards are stored separately so they stay available offline.
